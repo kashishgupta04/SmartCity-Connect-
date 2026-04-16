@@ -23,11 +23,14 @@ export default function SignupPage() {
 		setMessage("");
 
 		try {
-			const res = await fetch("http://localhost:5000/api/auth/signup", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ ...formData, role: "citizen" }), // Default citizen
-			});
+			const res = await fetch(
+				"https://smartcity-connect-backend.onrender.com/api/auth/signup",
+				{
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ ...formData, role: "citizen" }), // Default citizen
+				},
+			);
 
 			const data = await res.json();
 

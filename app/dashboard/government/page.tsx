@@ -23,7 +23,7 @@ export default function GovernmentDashboard() {
 	const [loading, setLoading] = useState(true);
 	const [search, setSearch] = useState("");
 	const [sortBy, setSortBy] = useState<"latest" | "oldest" | "status">(
-		"latest"
+		"latest",
 	);
 	const [statusFilter, setStatusFilter] = useState("All");
 	const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -42,10 +42,12 @@ export default function GovernmentDashboard() {
 	useEffect(() => {
 		const fetchReports = async () => {
 			try {
-				const res = await axios.get("http://localhost:5000/api/reports");
+				const res = await axios.get(
+					"https://smartcity-connect-backend.onrender.com/api/reports",
+				);
 				const sorted = res.data.sort(
 					(a: Report, b: Report) =>
-						new Date(b.date).getTime() - new Date(a.date).getTime()
+						new Date(b.date).getTime() - new Date(a.date).getTime(),
 				);
 				setReports(sorted);
 				setFilteredReports(sorted);
@@ -61,11 +63,14 @@ export default function GovernmentDashboard() {
 	// ✅ Update report status
 	const handleStatusChange = async (id: string, newStatus: string) => {
 		try {
-			await axios.put(`http://localhost:5000/api/reports/${id}`, {
-				status: newStatus,
-			});
+			await axios.put(
+				`https://smartcity-connect-backend.onrender.com/api/reports/${id}`,
+				{
+					status: newStatus,
+				},
+			);
 			setReports((prev) =>
-				prev.map((r) => (r._id === id ? { ...r, status: newStatus } : r))
+				prev.map((r) => (r._id === id ? { ...r, status: newStatus } : r)),
 			);
 		} catch (error) {
 			console.error("Error updating status:", error);
@@ -84,7 +89,7 @@ export default function GovernmentDashboard() {
 
 		if (search.trim()) {
 			updated = updated.filter((r) =>
-				r.summary.toLowerCase().includes(search.toLowerCase())
+				r.summary.toLowerCase().includes(search.toLowerCase()),
 			);
 		}
 
@@ -98,11 +103,11 @@ export default function GovernmentDashboard() {
 
 		if (sortBy === "latest") {
 			updated.sort(
-				(a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+				(a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
 			);
 		} else if (sortBy === "oldest") {
 			updated.sort(
-				(a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+				(a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
 			);
 		} else if (sortBy === "status") {
 			updated.sort((a, b) => a.status.localeCompare(b.status));
@@ -113,7 +118,7 @@ export default function GovernmentDashboard() {
 
 	const toggleTag = (tag: string) => {
 		setSelectedTags((prev) =>
-			prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+			prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
 		);
 	};
 

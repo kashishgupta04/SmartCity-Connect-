@@ -35,7 +35,7 @@ export default function CitizenDashboard() {
 				enableHighAccuracy: true,
 				timeout: 20000,
 				maximumAge: 0,
-			}
+			},
 		);
 	}, []);
 
@@ -62,7 +62,7 @@ export default function CitizenDashboard() {
 
 		if (!location) {
 			alert(
-				"Location is required to submit a report. Please allow location access."
+				"Location is required to submit a report. Please allow location access.",
 			);
 			return;
 		}
@@ -74,7 +74,7 @@ export default function CitizenDashboard() {
 
 			if (accuracy > 1000) {
 				const proceed = confirm(
-					"Your location accuracy is low. Please move to an open area. Do you want to continue anyway?"
+					"Your location accuracy is low. Please move to an open area. Do you want to continue anyway?",
 				);
 				if (!proceed) {
 					setLoading(false);
@@ -89,16 +89,19 @@ export default function CitizenDashboard() {
 			formData.append("lng", longitude.toString());
 			formData.append("photo", photo);
 
-			const res = await fetch("http://localhost:5000/api/reports/create", {
-				method: "POST",
-				body: formData,
-			});
+			const res = await fetch(
+				"https://smartcity-connect-backend.onrender.com/api/reports/create",
+				{
+					method: "POST",
+					body: formData,
+				},
+			);
 
 			if (res.status === 409) {
 				const data = await res.json();
 				alert(
 					data.message ||
-						"A similar issue at this location has already been reported."
+						"A similar issue at this location has already been reported.",
 				);
 				return;
 			}

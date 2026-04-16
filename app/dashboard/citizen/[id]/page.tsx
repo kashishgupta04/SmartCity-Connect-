@@ -26,7 +26,9 @@ export default function CitizenProfile() {
 
 		const fetchReports = async () => {
 			try {
-				const res = await fetch(`http://localhost:5000/api/reports/user/${id}`);
+				const res = await fetch(
+					`https://smartcity-connect-backend.onrender.com/api/reports/user/${id}`,
+				);
 				if (!res.ok) throw new Error("Failed to fetch reports");
 
 				const data = await res.json();
@@ -107,10 +109,10 @@ export default function CitizenProfile() {
 												report.status === "Completed"
 													? "bg-green-600"
 													: report.status === "In Progress"
-													? "bg-yellow-500"
-													: report.status === "Not Proceeding"
-													? "bg-red-600"
-													: "bg-gray-500"
+														? "bg-yellow-500"
+														: report.status === "Not Proceeding"
+															? "bg-red-600"
+															: "bg-gray-500"
 											}`}
 										>
 											{report.status}
