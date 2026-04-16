@@ -6,10 +6,9 @@ import { useRouter } from "next/navigation";
 
 interface Report {
 	_id: string;
-	heading: string;
 	summary: string;
 	address: string;
-	tags: string[];
+	tag: string; // ✅ single tag
 	date: string;
 	status: string;
 	photoUrl?: string;
@@ -43,9 +42,7 @@ export default function GovernmentDashboard() {
 	useEffect(() => {
 		const fetchReports = async () => {
 			try {
-				const res = await axios.get(
-					"https://smartcity-connect-backend.onrender.com/api/reports"
-				);
+				const res = await axios.get("http://localhost:5000/api/reports");
 				const sorted = res.data.sort(
 					(a: Report, b: Report) =>
 						new Date(b.date).getTime() - new Date(a.date).getTime()
@@ -64,12 +61,9 @@ export default function GovernmentDashboard() {
 	// ✅ Update report status
 	const handleStatusChange = async (id: string, newStatus: string) => {
 		try {
-			await axios.put(
-				`https://smartcity-connect-backend.onrender.com/api/reports/${id}`,
-				{
-					status: newStatus,
-				}
-			);
+			await axios.put(`http://localhost:5000/api/reports/${id}`, {
+				status: newStatus,
+			});
 			setReports((prev) =>
 				prev.map((r) => (r._id === id ? { ...r, status: newStatus } : r))
 			);
@@ -78,19 +72,19 @@ export default function GovernmentDashboard() {
 		}
 	};
 
-	// ✅ Logout handler
+	// ✅ Logout
 	const handleLogout = () => {
 		localStorage.removeItem("token");
 		router.push("/login");
 	};
 
-	// ✅ Filter, Search, Sort, Tag Filter
+	// ✅ Filter / Search / Sort
 	useEffect(() => {
 		let updated = [...reports];
 
 		if (search.trim()) {
 			updated = updated.filter((r) =>
-				r.heading.toLowerCase().includes(search.toLowerCase())
+				r.summary.toLowerCase().includes(search.toLowerCase())
 			);
 		}
 
@@ -99,9 +93,7 @@ export default function GovernmentDashboard() {
 		}
 
 		if (selectedTags.length > 0) {
-			updated = updated.filter((r) =>
-				r.tags.some((tag) => selectedTags.includes(tag))
-			);
+			updated = updated.filter((r) => selectedTags.includes(r.tag));
 		}
 
 		if (sortBy === "latest") {
@@ -135,10 +127,9 @@ export default function GovernmentDashboard() {
 
 	return (
 		<div className="p-6 relative min-h-screen bg-gray-50">
-			{/* 🚪 Logout Button */}
 			<button
 				onClick={handleLogout}
-				className="absolute top-5 right-5 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-semibold shadow-md"
+				className="absolute top-5 right-5 bg-red-600 text-white px-4 py-2 rounded-lg"
 			>
 				Logout
 			</button>
@@ -147,52 +138,50 @@ export default function GovernmentDashboard() {
 				Government Dashboard
 			</h1>
 
-			{/* 🔍 Search + Sort + Status Filter */}
-			<div className="flex flex-wrap gap-4 mb-6 justify-between items-center bg-blue-100 p-4 rounded-lg shadow-sm">
+			{/* Search + Filters */}
+			<div className="flex flex-wrap gap-4 mb-6 bg-blue-100 p-4 rounded-lg">
 				<input
 					type="text"
-					placeholder="Search by heading..."
+					placeholder="Search by summary..."
 					value={search}
 					onChange={(e) => setSearch(e.target.value)}
-					className="border border-gray-500 rounded-lg px-3 py-2 w-full sm:w-1/3"
+					className="border rounded-lg px-3 py-2 w-full sm:w-1/3"
 				/>
 
-				<div className="flex gap-3">
-					<select
-						value={sortBy}
-						onChange={(e) =>
-							setSortBy(e.target.value as "latest" | "oldest" | "status")
-						}
-						className="border border-gray-500 rounded-lg px-3 py-2"
-					>
-						<option value="latest">Sort by Latest</option>
-						<option value="oldest">Sort by Oldest</option>
-					</select>
+				<select
+					value={sortBy}
+					onChange={(e) =>
+						setSortBy(e.target.value as "latest" | "oldest" | "status")
+					}
+					className="border rounded-lg px-3 py-2"
+				>
+					<option value="latest">Latest</option>
+					<option value="oldest">Oldest</option>
+				</select>
 
-					<select
-						value={statusFilter}
-						onChange={(e) => setStatusFilter(e.target.value)}
-						className="border border-gray-500 rounded-lg px-3 py-2"
-					>
-						<option value="All">All Statuses</option>
-						<option value="Submitted">Submitted</option>
-						<option value="In Progress">In Progress</option>
-						<option value="Completed">Completed</option>
-						<option value="Not Proceeding">Not Proceeding</option>
-					</select>
-				</div>
+				<select
+					value={statusFilter}
+					onChange={(e) => setStatusFilter(e.target.value)}
+					className="border rounded-lg px-3 py-2"
+				>
+					<option value="All">All Status</option>
+					<option value="Submitted">Submitted</option>
+					<option value="In Progress">In Progress</option>
+					<option value="Completed">Completed</option>
+					<option value="Not Proceeding">Not Proceeding</option>
+				</select>
 			</div>
 
-			{/* 🏷️ Tag Bubbles */}
+			{/* Tag Filter */}
 			<div className="flex flex-wrap gap-2 mb-6">
 				{TAG_OPTIONS.map((tag) => (
 					<button
 						key={tag}
 						onClick={() => toggleTag(tag)}
-						className={`px-3 py-1 rounded-full text-sm border transition ${
+						className={`px-3 py-1 rounded-full text-sm border ${
 							selectedTags.includes(tag)
-								? "bg-blue-500 text-white border-blue-500"
-								: "bg-white text-gray-700 border-gray-300 hover:bg-blue-100"
+								? "bg-blue-500 text-white"
+								: "bg-white text-gray-700"
 						}`}
 					>
 						{tag}
@@ -200,96 +189,60 @@ export default function GovernmentDashboard() {
 				))}
 			</div>
 
-			{/* 📋 Reports Table */}
-			<div className="overflow-x-auto bg-white rounded-xl shadow-md">
-				<table className="min-w-full text-sm text-gray-700">
-					<thead className="bg-blue-100 text-gray-800">
+			{/* Reports Table */}
+			<div className="overflow-x-auto bg-white rounded-xl shadow">
+				<table className="min-w-full text-sm">
+					<thead className="bg-blue-100">
 						<tr>
-							<th className="py-3 px-4 text-left">Date</th>
-							<th className="py-3 px-4 text-left">Heading</th>
-							<th className="py-3 px-4 text-left">Photo</th>
-							<th className="py-3 px-4 text-left">Summary</th>
-							<th className="py-3 px-4 text-left">Address</th>
-							<th className="py-3 px-4 text-left">Tags</th>
-							<th className="py-3 px-4 text-left">Status</th>
-							<th className="py-3 px-4 text-center">Action</th>
+							<th className="p-3 text-left">Date</th>
+							<th className="p-3 text-left">Photo</th>
+							<th className="p-3 text-left">Summary</th>
+							<th className="p-3 text-left">Address</th>
+							<th className="p-3 text-left">Category</th>
+							<th className="p-3 text-left">Status</th>
+							<th className="p-3 text-center">Action</th>
 						</tr>
 					</thead>
 					<tbody>
-						{filteredReports.length === 0 ? (
-							<tr>
-								<td
-									colSpan={8}
-									className="text-center py-6 text-gray-500 italic"
-								>
-									No reports found
+						{filteredReports.map((report) => (
+							<tr key={report._id} className="border-t">
+								<td className="p-3">
+									{new Date(report.date).toLocaleDateString()}
+								</td>
+								<td className="p-3">
+									{report.photoUrl ? (
+										<img
+											src={report.photoUrl}
+											className="w-16 h-16 object-cover rounded"
+										/>
+									) : (
+										"No photo"
+									)}
+								</td>
+								<td className="p-3">{report.summary}</td>
+								<td className="p-3">{report.address}</td>
+								<td className="p-3">
+									<span className="px-2 py-1 bg-gray-100 rounded text-xs">
+										{report.tag}
+									</span>
+								</td>
+								<td className="p-3 font-semibold">{report.status}</td>
+								<td className="p-3 text-center">
+									<select
+										value={report.status}
+										onChange={(e) =>
+											handleStatusChange(report._id, e.target.value)
+										}
+										className="border rounded px-2 py-1"
+									>
+										<option>Submitted</option>
+										<option>In Progress</option>
+										<option>Completed</option>
+										<option>Not Proceeding</option>
+									</select>
 								</td>
 							</tr>
-						) : (
-							filteredReports.map((report) => (
-								<tr
-									key={report._id}
-									className="border-b hover:bg-gray-50 transition duration-200"
-								>
-									<td className="py-3 px-4">
-										{new Date(report.date).toLocaleDateString()}
-									</td>
-									<td className="py-3 px-4 font-medium">{report.heading}</td>
-									<td className="py-3 px-4">
-										{report.photoUrl ? (
-											<img
-												src={report.photoUrl}
-												alt="Report Photo"
-												className="w-16 h-16 object-cover rounded-lg shadow-sm"
-											/>
-										) : (
-											<span className="text-gray-400 italic">No photo</span>
-										)}
-									</td>
-									<td className="py-3 px-4">{report.summary}</td>
-									<td className="py-3 px-4">{report.address}</td>
-									<td className="py-3 px-4">
-										<div className="flex flex-wrap gap-1">
-											{report.tags.map((tag, index) => (
-												<span
-													key={index}
-													className="bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded-md"
-												>
-													{tag}
-												</span>
-											))}
-										</div>
-									</td>
-									<td
-										className={`py-3 px-4 font-semibold ${
-											report.status === "Completed"
-												? "text-green-600"
-												: report.status === "In Progress"
-												? "text-blue-600"
-												: report.status === "Not Proceeding"
-												? "text-red-600"
-												: "text-gray-500"
-										}`}
-									>
-										{report.status}
-									</td>
-									<td className="py-3 px-4 text-center">
-										<select
-											value={report.status}
-											onChange={(e) =>
-												handleStatusChange(report._id, e.target.value)
-											}
-											className="border border-gray-300 rounded-lg px-2 py-1 text-sm"
-										>
-											<option value="Submitted">Submitted</option>
-											<option value="In Progress">In Progress</option>
-											<option value="Completed">Completed</option>
-											<option value="Not Proceeding">Not Proceeding</option>
-										</select>
-									</td>
-								</tr>
-							))
-						)}
+						))}
 					</tbody>
 				</table>
 			</div>

@@ -26,12 +26,9 @@ export default function AdminDashboard() {
 		typeof window !== "undefined" ? localStorage.getItem("token") : "";
 
 	const fetchUsers = async () => {
-		const res = await fetch(
-			"https://smartcity-connect-backend.onrender.com/api/admin/users",
-			{
-				headers: { Authorization: `Bearer ${token}` },
-			}
-		);
+		const res = await fetch("http://localhost:5000/api/admin/users", {
+			headers: { Authorization: `Bearer ${token}` },
+		});
 		const data = await res.json();
 		setUsers(data);
 	};
@@ -44,17 +41,14 @@ export default function AdminDashboard() {
 		e.preventDefault();
 		setLoading(true);
 
-		const res = await fetch(
-			"https://smartcity-connect-backend.onrender.com/api/admin/users",
-			{
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${token}`,
-				},
-				body: JSON.stringify(form),
-			}
-		);
+		const res = await fetch("http://localhost:5000/api/admin/users", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Authorization: `Bearer ${token}`,
+			},
+			body: JSON.stringify(form),
+		});
 
 		setLoading(false);
 		if (res.ok) {
@@ -65,13 +59,10 @@ export default function AdminDashboard() {
 
 	const handleDelete = async (id: string) => {
 		if (!confirm("Delete this user?")) return;
-		await fetch(
-			`https://smartcity-connect-backend.onrender.com/api/admin/users/${id}`,
-			{
-				method: "DELETE",
-				headers: { Authorization: `Bearer ${token}` },
-			}
-		);
+		await fetch(`http://localhost:5000/api/admin/users/${id}`, {
+			method: "DELETE",
+			headers: { Authorization: `Bearer ${token}` },
+		});
 		fetchUsers();
 	};
 

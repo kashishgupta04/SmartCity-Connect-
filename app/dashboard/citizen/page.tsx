@@ -1,43 +1,43 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
 import CitizenNavbar from "@/components/navbar/CitizenNavbar";
-
-const TAGS = [
-	"Broken Streetlight",
-	"Broken Footpath",
-	"Open or damaged Potholes",
-	"Water Blockage",
-	"Open Manholes",
-	"Garbage dump",
-	"Sanitation Issues",
-	"Others",
-];
 
 export default function CitizenDashboard() {
 	const [photo, setPhoto] = useState<File | null>(null);
-	const [form, setForm] = useState({
-		heading: "",
-		summary: "",
-		address: "",
-		date: "",
-		tags: [] as string[],
-	});
+	const [summary, setSummary] = useState("");
+	const [loading, setLoading] = useState(false);
+	const [location, setLocation] = useState<GeolocationPosition | null>(null);
+	const [permissionDenied, setPermissionDenied] = useState(false);
 
-	const handleTagToggle = (tag: string) => {
-		setForm((prev) => ({
-			...prev,
-			tags: prev.tags.includes(tag)
-				? prev.tags.filter((t) => t !== tag)
-				: [...prev.tags, tag],
-		}));
-	};
+	// ✅ Ask for location permission on load
+	useEffect(() => {
+		if (!navigator.geolocation) {
+			alert("Geolocation is not supported by your browser.");
+			return;
+		}
+
+		navigator.geolocation.getCurrentPosition(
+			(pos) => {
+				setLocation(pos);
+				setPermissionDenied(false);
+			},
+			(err) => {
+				console.error("Location error:", err);
+				setPermissionDenied(true);
+			},
+			{
+				enableHighAccuracy: true,
+				timeout: 20000,
+				maximumAge: 0,
+			}
+		);
+	}, []);
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -46,156 +46,143 @@ export default function CitizenDashboard() {
 		const user = storedUser ? JSON.parse(storedUser) : null;
 
 		if (!user?.id) {
-			alert("User id not found. Please log in again.");
+			alert("User not logged in.");
 			return;
 		}
 
-		const formData = new FormData();
-		formData.append("userId", user.id);
-		formData.append("heading", form.heading);
-		formData.append("summary", form.summary);
-		formData.append("address", form.address);
-		formData.append("date", form.date);
-		formData.append("tags", JSON.stringify(form.tags));
-		if (photo) formData.append("photo", photo);
+		if (!photo) {
+			alert("Please upload a photo.");
+			return;
+		}
+
+		if (!summary.trim()) {
+			alert("Please enter a summary.");
+			return;
+		}
+
+		if (!location) {
+			alert(
+				"Location is required to submit a report. Please allow location access."
+			);
+			return;
+		}
+
+		setLoading(true);
 
 		try {
-			const res = await fetch(
-				"https://smartcity-connect-backend.onrender.com/api/reports/create",
-				{
-					method: "POST",
+			const { latitude, longitude, accuracy } = location.coords;
 
-					body: formData,
+			if (accuracy > 1000) {
+				const proceed = confirm(
+					"Your location accuracy is low. Please move to an open area. Do you want to continue anyway?"
+				);
+				if (!proceed) {
+					setLoading(false);
+					return;
 				}
-			);
+			}
 
-			if (!res.ok) throw new Error("Failed to submit report");
+			const formData = new FormData();
+			formData.append("userId", user.id);
+			formData.append("summary", summary);
+			formData.append("lat", latitude.toString());
+			formData.append("lng", longitude.toString());
+			formData.append("photo", photo);
 
-			const data = await res.json();
+			const res = await fetch("http://localhost:5000/api/reports/create", {
+				method: "POST",
+				body: formData,
+			});
+
+			if (res.status === 409) {
+				const data = await res.json();
+				alert(
+					data.message ||
+						"A similar issue at this location has already been reported."
+				);
+				return;
+			}
+
+			if (!res.ok) throw new Error("Submission failed");
+
 			alert("Report submitted successfully!");
-			console.log("Saved:", data);
-			setForm({ heading: "", summary: "", address: "", date: "", tags: [] });
+			setSummary("");
 			setPhoto(null);
-		} catch (error) {
-			console.error(error);
-			alert("Error submitting report. Try again later.");
+		} catch (err) {
+			console.error(err);
+			alert("Error submitting report. Make sure location is enabled.");
+		} finally {
+			setLoading(false);
 		}
 	};
 
 	return (
 		<div className="min-h-screen bg-gray-900">
 			<CitizenNavbar />
+
 			<div className="flex justify-center items-center p-6">
-				<Card className="w-full max-w-2xl shadow-md border-t-4 bg-gray-800 border-blue-600">
+				<Card className="w-full max-w-2xl bg-gray-800 border-t-4 border-blue-600 shadow-lg">
 					<CardHeader>
 						<CardTitle className="text-center text-2xl font-bold text-blue-400">
 							Citizen Dashboard
 						</CardTitle>
 						<p className="text-center text-gray-300 text-sm">
-							Upload your city issue report
+							Issue category, date & location are detected automatically
 						</p>
 					</CardHeader>
+
 					<CardContent>
+						{permissionDenied && (
+							<p className="text-red-400 text-sm mb-4 text-center">
+								Location permission is required to submit a report. Please
+								enable it in your browser settings.
+							</p>
+						)}
+
 						<form onSubmit={handleSubmit} className="space-y-5">
-							{/* Photo Upload */}
+							{/* 📷 Photo */}
 							<div>
 								<Label className="text-white">Upload Photo</Label>
 								<Input
 									type="file"
 									accept="image/*"
+									required
 									onChange={(e) => setPhoto(e.target.files?.[0] || null)}
-									className="text-gray-500 file:text-white file:bg-blue-500 file:border-none file:px-2 file:rounded-md file:cursor-pointer hover:file:bg-blue-400 m-2 "
+									className="m-2 file:text-white text-gray-500"
 								/>
 								{photo && (
 									<img
 										src={URL.createObjectURL(photo)}
 										alt="Preview"
-										className="mt-2 rounded-lg w-40 h-40 object-cover border"
+										className="mt-2 w-40 h-40 object-cover rounded-lg border"
 									/>
 								)}
 							</div>
 
-							{/* Heading */}
-							<div className="text-white">
-								<Label>Heading</Label>
-								<Input
-									placeholder="e.g. Broken Streetlight near Park"
-									value={form.heading}
-									onChange={(e) =>
-										setForm((prev) => ({ ...prev, heading: e.target.value }))
-									}
-									className="m-2"
-								/>
-							</div>
-
-							{/* Summary */}
+							{/* 📝 Summary */}
 							<div className="text-white">
 								<Label>Summary</Label>
 								<Textarea
-									placeholder="Describe the issue in detail..."
-									value={form.summary}
-									onChange={(e) =>
-										setForm((prev) => ({ ...prev, summary: e.target.value }))
-									}
+									required
+									placeholder="Describe the issue briefly..."
+									value={summary}
+									onChange={(e) => setSummary(e.target.value)}
 									className="m-2"
 								/>
 							</div>
 
-							{/* Address */}
-							<div className="text-white">
-								<Label>Address</Label>
-								<Input
-									placeholder="Enter location or address"
-									value={form.address}
-									onChange={(e) =>
-										setForm((prev) => ({ ...prev, address: e.target.value }))
-									}
-									className="m-2"
-								/>
-							</div>
-
-							{/* Date */}
-							<div>
-								<Label className="text-white">Date</Label>
-								<Input
-									type="date"
-									value={form.date}
-									onChange={(e) =>
-										setForm((prev) => ({ ...prev, date: e.target.value }))
-									}
-									className="text-gray-500 placeholder-white  focus:ring-blue-500 focus:border-blue-500 m-2"
-								/>
-							</div>
-
-							{/* Tags */}
-							<div className="text-white">
-								<Label>Select Tags</Label>
-								<div className="flex flex-wrap gap-2 mt-2">
-									{TAGS.map((tag) => (
-										<button
-											type="button"
-											key={tag}
-											onClick={() => handleTagToggle(tag)}
-											className={cn(
-												"px-3 py-1 rounded-full text-sm border transition-all",
-												form.tags.includes(tag)
-													? "bg-blue-600 text-white border-blue-600"
-													: " text-white border-gray-300 hover:bg-blue-500"
-											)}
-										>
-											{tag}
-										</button>
-									))}
-								</div>
-							</div>
-
-							{/* Submit */}
 							<Button
 								type="submit"
+								disabled={loading || permissionDenied}
 								className="w-full bg-blue-600 hover:bg-blue-700"
 							>
-								Submit Report
+								{loading ? "Submitting..." : "Submit Report"}
 							</Button>
+
+							<p className="text-xs text-gray-400 text-center">
+								📍 Location is captured automatically. Accuracy may vary
+								indoors.
+							</p>
 						</form>
 					</CardContent>
 				</Card>

@@ -8,11 +8,10 @@ import CitizenNavbar from "@/components/navbar/CitizenNavbar";
 
 interface Report {
 	_id: string;
-	heading: string;
 	summary: string;
 	address: string;
 	date: string;
-	tags: string[];
+	tag: string; // ✅ single tag
 	status: string;
 	photoUrl?: string;
 }
@@ -27,9 +26,7 @@ export default function CitizenProfile() {
 
 		const fetchReports = async () => {
 			try {
-				const res = await fetch(
-					`https://smartcity-connect-backend.onrender.com/api/reports/user/${id}`
-				);
+				const res = await fetch(`http://localhost:5000/api/reports/user/${id}`);
 				if (!res.ok) throw new Error("Failed to fetch reports");
 
 				const data = await res.json();
@@ -80,7 +77,7 @@ export default function CitizenProfile() {
 
 								<CardHeader>
 									<CardTitle className="text-lg font-semibold text-blue-700">
-										{report.heading}
+										{report.tag}
 									</CardTitle>
 								</CardHeader>
 
@@ -98,12 +95,10 @@ export default function CitizenProfile() {
 										{new Date(report.date).toLocaleDateString()}
 									</p>
 
-									<div className="flex flex-wrap gap-1">
-										{report.tags.map((tag) => (
-											<Badge key={tag} className="bg-blue-100 text-blue-700">
-												{tag}
-											</Badge>
-										))}
+									<div className="pt-2">
+										<Badge className="bg-blue-100 text-blue-700">
+											{report.tag}
+										</Badge>
 									</div>
 
 									<div className="pt-2">
@@ -118,7 +113,7 @@ export default function CitizenProfile() {
 													: "bg-gray-500"
 											}`}
 										>
-											{report.status || "Pending"}
+											{report.status}
 										</Badge>
 									</div>
 								</CardContent>
